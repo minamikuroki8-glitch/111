@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Food Street</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans:['Quicksand', 'sans-serif'] },
+                    colors: {
+                        creamy: '#Fdfbf7',
+                        mint: '#Eaf5f0',
+                        pastelBlue: '#D6EAF8',
+                        pastelYellow: '#FCF3CF',
+                        pastelPink: '#FADBD8',
+                        softGrey: '#E5E7E9',
+                        textMain: '#5a6b72'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 字体与图标 -->
+    <link href="https://fonts.googleapis.cn/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 撒花特效 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            overflow-y: auto;
+            color: #5a6b72;
+            letter-spacing: 0.05em;
+        }
+
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes breathAndNod {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(1.5deg); }
+        }
+        .animate-breath { animation: breathAndNod 3.5s ease-in-out infinite; transform-origin: bottom center; }
+
+        @keyframes pulseSoft {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4); }
+            50% { transform: scale(1.06); box-shadow: 0 10px 25px rgba(56, 189, 248, 0.7); }
+        }
+        .pulse-btn { animation: pulseSoft 2s infinite ease-in-out; }
+
+        .spin-slow { animation: spin 4s linear infinite; }
+
+        @keyframes dropOnTable {
+            0% { transform: translateY(-600px) scale(0.5); opacity: 0; }
+            60% { transform: translateY(20px) scale(1.1); opacity: 1; }
+            80% { transform: translateY(-10px) scale(0.95); opacity: 1; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        
+        .giant-food { 
+            font-size: clamp(100px, 12vw, 160px);
+            line-height: 1;
+            filter: drop-shadow(0 20px 30px rgba(0,0,0,0.3));
+            opacity: 0;
+            animation: dropOnTable 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chat-glass {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body class="w-screen min-h-screen relative bg-creamy">
+
+    <audio id="bgm-player" loop></audio>
+
+    <!-- 主页 Global Food Street -->
+    <div id="home-page" class="absolute inset-0 z-20 w-full min-h-screen flex flex-col items-center justify-between transition-opacity duration-700 bg-center bg-cover bg-no-repeat" 
+         style="background-image: url('https://img.cdn1.vip/i/69d751a064bc4_1775718816.webp');">
+        
+        <div class="mt-8 md:mt-12 glass-panel px-8 py-4 md:px-12 md:py-5 rounded-full z-30 transform hover:scale-105 transition-transform duration-300 tts-clickable">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-sky-700 tracking-wider drop-shadow-md cursor-pointer">
+                <i class="fa-solid fa-earth-americas mr-2 text-sky-500 pointer-events-none"></i>Global Food Street
+            </h1>
+        </div>
+
+        <div class="flex-1 w-full max-w-7xl flex items-end justify-center gap-4 md:gap-10 pb-[3%] px-4 z-20" id="restaurant-buildings">
+            <!-- JS 渲染建筑 -->
+        </div>
+    </div>
+
+    <!-- 内页 Split-Screen -->
+    <div id="restaurant-page" class="absolute inset-0 z-10 w-full min-h-screen hidden flex-row p-4 md:p-6 gap-4 md:gap-6 transition-opacity duration-700"
+         style="background-size: cover; background-position: center; background-repeat: no-repeat;">
+        
+        <button onclick="toggleBgm(event)" class="absolute top-8 right-8 z-50 w-14 h-14 rounded-full glass-panel flex items-center justify-center text-sky-600 text-2xl hover:scale-110 active:scale-95 transition-all shadow-lg cursor-pointer">
+            <i id="bgm-icon" class="fa-solid fa-music pointer-events-none"></i>
+        </button>
+
+        <!-- Menu区 -->
+        <div id="panel-menu" class="w-[25%] shrink-0 min-h-[90vh] glass-panel rounded-[2.5rem] p-4 flex flex-col shadow-xl z-20 relative transition-all duration-500">
+            <div class="flex items-center justify-center gap-2 bg-white/80 py-2 rounded-full mb-4 shadow-sm border border-white tts-clickable cursor-pointer">
+                <i class="fa-solid fa-book-open text-amber-500 text-xl pointer-events-none"></i>
+                <h2 class="text-xl md:text-2xl font-bold text-amber-700 tracking-wide pointer-events-none">Menu</h2>
+            </div>
+            <div id="menu-list" class="flex flex-col gap-3 overflow-y-auto hide-scroll pb-4 z-30"></div>
+        </div>
+
+        <!-- 服务员区 -->
+        <div id="panel-waiter" class="w-[30%] shrink-0 min-h-[90vh] relative flex items-end justify-center pointer-events-none z-10 pb-4 overflow-visible transition-all duration-500">
+            <div id="waiter-transform-box" class="w-full h-full flex items-end justify-center pointer-events-none transition-transform duration-500 origin-bottom">
+                <img id="waiter-avatar" src="" alt="Waiter" class="w-full h-[75%] object-contain object-bottom animate-breath drop-shadow-2xl">
+            </div>
+        </div>
+
+        <!-- Chat区 -->
+        <div id="panel-chat" class="w-[45%] flex-1 min-h-[90vh] chat-glass rounded-[3rem] flex flex-col overflow-hidden shadow-2xl relative z-30 border-2 border-white transition-all duration-500">
+            
+            <div class="bg-white/60 py-4 px-6 border-b-2 border-white/70 shrink-0 tts-clickable cursor-pointer">
+                <h3 id="chat-title" class="text-2xl font-extrabold text-sky-800 text-center tracking-wide pointer-events-none">Restaurant</h3>
+            </div>
+            
+            <div id="chat-history" class="flex-1 p-4 md:p-5 pb-24 flex flex-col gap-4 overflow-y-auto hide-scroll">
+                <!-- Chat bubbles -->
+            </div>
+
+            <!-- 底部交互控制区 -->
+            <div class="bg-white/95 p-4 md:p-5 rounded-t-[3rem] shadow-[0_-10px_30px_rgba(0,0,0,0.05)] border-t-2 border-white flex flex-col shrink-0 relative z-40">
+                <div class="w-full text-left mb-2.5">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-2 mb-1.5 block tts-clickable cursor-pointer">Phrases & Quantifiers</span>
+                    <div class="flex flex-wrap gap-1.5 justify-start">
+                        <button onclick="addChunk('Excuse me, I\'d like')" class="bg-pastelBlue/60 hover:bg-sky-200 text-sky-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">Excuse me, I'd like</button>
+                        
+                        <button onclick="addChunk('some')" class="bg-purple-100 hover:bg-purple-200 text-purple-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">some</button>
+                        <button onclick="addChunk('a')" class="bg-purple-100 hover:bg-purple-200 text-purple-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">a</button>
+                        <button onclick="addChunk('two')" class="bg-purple-100 hover:bg-purple-200 text-purple-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">two</button>
+                        <button onclick="addChunk('three')" class="bg-purple-100 hover:bg-purple-200 text-purple-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">three</button>
+                        <button onclick="addChunk('glass of')" class="bg-teal-100 hover:bg-teal-200 text-teal-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">glass of</button>
+                        <button onclick="addChunk('glasses of')" class="bg-teal-100 hover:bg-teal-200 text-teal-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">glasses of</button>
+                        <button onclick="addChunk('cup of')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">cup of</button>
+                        <button onclick="addChunk('cups of')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">cups of</button>
+
+                        <button onclick="addChunk('please.')" class="bg-pastelYellow/60 hover:bg-amber-200 text-amber-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">... please.</button>
+                        <button onclick="addChunk('That\'s all. Thank you.')" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">That's all. Thank you.</button>
+                        <button onclick="addChunk('Here you are.')" class="bg-orange-100 hover:bg-orange-200 text-orange-700 px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm">Here you are.</button>
+                        <button onclick="triggerClimax()" class="bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white px-2.5 py-1.5 rounded-full text-[0.8rem] md:text-sm font-bold active:scale-95 transition-all shadow-sm flex items-center gap-1">
+                            <i class="fa-solid fa-utensils pointer-events-none text-xs"></i> Let's eat!
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 md:gap-3 w-full relative">
+                    <div id="input-box" class="flex-1 bg-gray-50/80 min-h-[56px] rounded-[1.5rem] px-4 py-2 text-base md:text-lg font-bold text-sky-800 shadow-inner border-2 border-sky-100 flex items-center justify-start text-left break-words">
+                    </div>
+
+                    <div class="flex gap-2 items-center">
+                        <button onclick="clearInput()" class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-softGrey text-gray-500 hover:bg-gray-300 active:scale-95 transition-all shadow-sm flex items-center justify-center z-50 cursor-pointer">
+                            <i class="fa-solid fa-eraser text-lg md:text-xl pointer-events-none"></i>
+                        </button>
+                        
+                        <button id="mic-btn" onclick="toggleDictation()" class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-rose-100 text-rose-500 hover:bg-rose-200 active:scale-95 transition-all shadow-md border-2 border-rose-200 flex items-center justify-center z-50 cursor-pointer">
+                            <i id="mic-icon" class="fa-solid fa-microphone text-lg md:text-xl pointer-events-none"></i>
+                        </button>
+
+                        <button onclick="manualSend()" class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-gradient-to-tr from-sky-400 to-blue-500 text-white hover:scale-105 active:scale-95 transition-all shadow-lg shadow-sky-200 flex items-center justify-center z-50 cursor-pointer">
+                            <i class="fa-solid fa-paper-plane text-lg md:text-xl pointer-events-none"></i>
+                        </button>
+                    </div>
+
+                    <div id="home-spacer" class="hidden w-14 shrink-0"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 全局返回主页按钮 (平板防误触专属修复) -->
+        <button onclick="resetToHome(event)" class="fixed bottom-6 right-6 z-[100] w-14 h-14 md:w-16 md:h-16 rounded-full bg-white/95 text-gray-600 hover:bg-rose-100 hover:text-rose-600 active:scale-95 transition-all shadow-[0_4px_25px_rgba(0,0,0,0.15)] border-2 border-gray-100 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-house text-xl md:text-2xl pointer-events-none"></i>
+        </button>
+    </div>
+
+    <!-- 终极上菜特效 Climax -->
+    <div id="climax-page" class="absolute inset-0 z-[110] min-h-screen hidden flex-col items-center justify-center bg-black/60 backdrop-blur-md transition-opacity duration-500 opacity-0">
+        <h2 class="text-5xl md:text-7xl font-extrabold text-white drop-shadow-2xl mb-8 animate-bounce tracking-widest z-50 tts-clickable cursor-pointer">Bon Appétit!</h2>
+        
+        <div class="w-[90vw] max-w-[1000px] h-[55vh] min-h-[400px] bg-[#E8C396] rounded-[200px] shadow-2xl relative border-[16px] border-[#C89B62] p-8 md:p-14 flex flex-col justify-center items-center box-border">
+            <div class="absolute inset-3 border-4 border-dashed border-[#B38349] rounded-[180px] opacity-30"></div>
+            <div id="food-table" class="relative w-full h-full flex flex-wrap items-center justify-center gap-6 md:gap-12 content-center z-10 overflow-hidden"></div>
+        </div>
+
+        <button onclick="resetToHome(event)" class="mt-12 bg-white text-emerald-600 font-extrabold text-3xl px-16 py-5 rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-4 border-4 border-emerald-100 z-50 cursor-pointer">
+            <i class="fa-solid fa-check-circle pointer-events-none"></i> Done
+        </button>
+    </div>
+
+    <!-- JavaScript 核心逻辑 -->
+    <script>
+        // 解锁音频：消除平板/移动端发声限制
+        let audioUnlocked = false;
+        function unlockAudioEngine() {
+            if (audioUnlocked) return;
+            let utter = new SpeechSynthesisUtterance('');
+            utter.volume = 0;
+            window.speechSynthesis.speak(utter);
+            bgmPlayer.play().then(() => bgmPlayer.pause()).catch(e => {});
+            audioUnlocked = true;
+            document.body.removeEventListener('touchstart', unlockAudioEngine);
+            document.body.removeEventListener('click', unlockAudioEngine);
+        }
+        document.body.addEventListener('touchstart', unlockAudioEngine, {once: true});
+        document.body.addEventListener('click', unlockAudioEngine, {once: true});
+
+        const restaurantStates = {
+            italian: { html: '', cart:[] },
+            english: { html: '', cart:[] },
+            chinese: { html: '', cart:[] }
+        };
+
+        // 【已修复】精准更新主界面三家餐厅最新图片链接
+        const restaurants = {
+            italian: {
+                id: 'italian', name: 'Italian', culture: 'Italian', goodbye: 'Arrivederci!',
+                buildingImg: 'https://img.cdn1.vip/i/69d88bd0d44d1_1775799248.webp',
+                bg: 'https://img.cdn1.vip/i/69d7441cb41c3_1775715356.webp',
+                waiter: 'https://img.cdn1.vip/i/69d7441437205_1775715348.webp',
+                bgm: 'https://audio.fukit.cn/autoupload/f/8Of0OnrjZ60Y3yaO55-6dbKXl_QqVl-bpSwqP4fJO68/20260409/4PrF/italian-485568_%281%29.mp3',
+                voiceGender: 'male', greeting: 'Ciao',
+                menu:[
+                    { name: 'pasta', price: 30, emoji: '🍝' }, { name: 'mushroom soup', price: 20, emoji: '🥣' },
+                    { name: 'coffee', price: 5, emoji: '☕' }, { name: 'pizza', price: 35, emoji: '🍕' },
+                    { name: 'juice', price: 5, emoji: '🧃' }, { name: 'milk', price: 5, emoji: '🥛' }
+                ]
+            },
+            english: {
+                id: 'english', name: 'English', culture: 'British', goodbye: 'See you next time!',
+                buildingImg: 'https://img.cdn1.vip/i/69d88bbbb026c_1775799227.webp',
+                bg: 'https://img.cdn1.vip/i/69d7441f51470_1775715359.webp',
+                waiter: 'https://img.cdn1.vip/i/69d74413ece0e_1775715347.webp',
+                bgm: 'https://audio.fukit.cn/autoupload/f/8Of0OnrjZ60Y3yaO55-6dbKXl_QqVl-bpSwqP4fJO68/20260409/ZMSh/london-chillhop-317857.mp3',
+                voiceGender: 'female', greeting: 'Hello',
+                menu:[
+                    { name: 'cola', price: 5, emoji: '🥤' }, { name: 'juice', price: 5, emoji: '🧃' },
+                    { name: 'hamburger', price: 20, emoji: '🍔' }, { name: 'milk', price: 5, emoji: '🥛' },
+                    { name: 'fish and chips', price: 30, emoji: '🍟' }
+                ]
+            },
+            chinese: {
+                id: 'chinese', name: 'Chinese', culture: 'Chinese', goodbye: 'Bye bye!',
+                buildingImg: 'https://img.cdn1.vip/i/69d88ba02f7cb_1775799200.webp',
+                bg: 'https://img.cdn1.vip/i/69d7441ecb945_1775715358.webp',
+                waiter: 'https://img.cdn1.vip/i/69d74414e59c3_1775715348.webp',
+                bgm: 'https://audio.fukit.cn/autoupload/f/8Of0OnrjZ60Y3yaO55-6dbKXl_QqVl-bpSwqP4fJO68/20260409/rt5b/chinese-lunar-new-year-465871.mp3',
+                voiceGender: 'female', greeting: 'Ni Hao',
+                menu:[
+                    { name: 'spring rolls', price: 12, emoji: '🌯' }, { name: 'fried rice', price: 15, emoji: '🍛' },
+                    { name: 'noodles', price: 15, emoji: '🍜' }, { name: 'jiaozi', price: 15, emoji: '🥟' },
+                    { name: 'milk tea', price: 12, emoji: '🧋' }, { name: 'juice', price: 5, emoji: '🧃' },
+                    { name: 'milk', price: 5, emoji: '🥛' }
+                ]
+            }
+        };
+
+        const italianExpressions = {
+            waving: 'https://img.cdn1.vip/i/69db732f6fc89_1775989551.webp',
+            thinking: 'https://img.cdn1.vip/i/69db732b97fa2_1775989547.webp',
+            normal: 'https://img.cdn1.vip/i/69d7441437205_1775715348.webp'
+        };
+
+        const cultureTrivia = {
+            pizza: "Good choice! Pizza is traditional Italian food.",
+            pasta: "Excellent! Pasta is very famous in Italy.",
+            "mushroom soup": "Yummy! Mushroom soup is warm and delicious.",
+            hamburger: "Nice! Hamburger is very popular.",
+            "fish and chips": "Great! That's a classic British dish.",
+            "spring rolls": "Good choice! Spring rolls are traditional Chinese food for the Spring Festival.",
+            "fried rice": "Yummy! Fried rice is a classic Chinese dish.",
+            noodles: "Great! Noodles symbolize long life in Chinese culture.",
+            jiaozi: "Good choice! Jiaozi is very popular during Chinese New Year.",
+            "milk tea": "Wow! Milk tea is super popular in China right now!"
+        };
+
+        const genericFeedback =["is yummy.", "I like it too.", "Good choice!", "Great!"];
+        const randomFollowUps =["Anything else?", "What else?", "That's my favourite. Anything else?"];
+
+        let currentRes = null;
+        let cart =[];
+        let currentInput = "";
+        let isBgmPlaying = false;
+        let recognition = null;
+        let isRecording = false;
+
+        const bgmPlayer = document.getElementById('bgm-player');
+        bgmPlayer.volume = 0.2; 
+
+        // 全局事件委托机制：点击/触摸重读任何 tts-clickable 节点（包括小喇叭按钮）
+        let lastTTSTime = 0;
+        function handleTTSEvent(e) {
+            const ttsTarget = e.target.closest('.tts-clickable');
+            if (ttsTarget) {
+                const now = Date.now();
+                // 防止触摸和点击事件重复触发（300ms内的重复事件忽略）
+                if (now - lastTTSTime < 300) {
+                    return;
+                }
+                lastTTSTime = now;
+                
+                // 对于触摸事件，阻止默认行为防止双击缩放，同时确保事件能被处理
+                if (e.type === 'touchstart') {
+                    e.preventDefault();
+                }
+                e.stopPropagation();
+                
+                let text = ttsTarget.getAttribute('data-tts') || ttsTarget.innerText;
+                text = text.replace(/[^a-zA-Z0-9.,?'!\s]/g, '').trim();
+                if (text) {
+                    playTTS(text, currentRes ? currentRes.voiceGender : 'female');
+                }
+            }
+        }
+        document.addEventListener('click', handleTTSEvent, {passive: false});
+        document.addEventListener('touchstart', handleTTSEvent, {passive: false});
+        document.addEventListener('touchend', function(e) {
+            const ttsTarget = e.target.closest('.tts-clickable');
+            if (ttsTarget) {
+                e.preventDefault();
+            }
+        }, {passive: false});
+
+        function getEditDistance(a, b) {
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+            const matrix =[];
+            for (let i = 0; i <= b.length; i++) matrix[i] =[i];
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        // 初始化主页
+        function initHome() {
+            const container = document.getElementById('restaurant-buildings');
+            container.innerHTML = '';
+            Object.values(restaurants).forEach(res => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "flex flex-col items-center justify-end w-[30%] max-w-[320px] relative group cursor-pointer";
+                wrapper.onclick = () => enterRestaurant(res.id);
+                wrapper.innerHTML = `
+                    <img src="${res.buildingImg}" class="w-full h-auto object-contain drop-shadow-2xl transition-transform duration-500 group-hover:-translate-y-4 group-hover:scale-105" alt="${res.name}">
+                    <button class="pulse-btn mt-2 md:mt-4 bg-white text-sky-600 font-extrabold text-[3.5vw] md:text-xl px-4 py-2 md:px-8 md:py-3 rounded-full flex items-center gap-2 border-2 md:border-4 border-sky-100 group-hover:bg-sky-50 transition-colors cursor-pointer pointer-events-none">
+                        Let's go!
+                    </button>
+                `;
+                container.appendChild(wrapper);
+            });
+            initSpeechRecognition();
+        }
+
+        function enterRestaurant(id) {
+            currentRes = restaurants[id];
+            cart =[...restaurantStates[id].cart];
+            document.getElementById('chat-history').innerHTML = restaurantStates[id].html;
+            clearInput();
+            
+            document.getElementById('home-page').classList.add('hidden');
+            const page2 = document.getElementById('restaurant-page');
+            page2.classList.remove('hidden');
+            page2.classList.add('flex');
+            page2.style.backgroundImage = `url('${currentRes.bg}')`;
+            
+            document.getElementById('waiter-avatar').src = currentRes.waiter;
+            document.getElementById('chat-title').innerText = `${currentRes.name} Restaurant`;
+            
+            const pMenu = document.getElementById('panel-menu');
+            const pWaiter = document.getElementById('panel-waiter');
+            const pChat = document.getElementById('panel-chat');
+            const wBox = document.getElementById('waiter-transform-box');
+            const spacer = document.getElementById('home-spacer');
+
+            if (id === 'italian') {
+                pWaiter.style.order = 1; pMenu.style.order = 2; pChat.style.order = 3;
+                wBox.style.transform = 'scale(1.5) translateX(-25%) translateY(25%)';
+                spacer.classList.replace('hidden', 'block');
+            } else if (id === 'english') {
+                pChat.style.order = 1; pMenu.style.order = 2; pWaiter.style.order = 3;
+                wBox.style.transform = 'scale(1.2) translateX(10%)';
+                spacer.classList.replace('block', 'hidden');
+            } else if (id === 'chinese') {
+                pWaiter.style.order = 1; pMenu.style.order = 2; pChat.style.order = 3;
+                wBox.style.transform = 'translateX(20%) translateY(30%)';
+                spacer.classList.replace('hidden', 'block');
+            }
+
+            renderMenu();
+
+            bgmPlayer.src = currentRes.bgm;
+            let playPromise = bgmPlayer.play();
+            if(playPromise !== undefined) {
+                playPromise.then(() => {
+                    isBgmPlaying = true;
+                    document.getElementById('bgm-icon').classList.add('spin-slow');
+                }).catch(e => console.log("BGM pending"));
+            }
+
+            let greetingMsg = `${currentRes.greeting}! Welcome to ${currentRes.name} Restaurant. Can I help you?`;
+            if (restaurantStates[id].html === '') {
+                addBubble('bot', greetingMsg);
+            }
+            setWaiterExpression('waving');
+            setTimeout(() => setWaiterExpression('normal'), 1500);
+        }
+
+        // 【已修复】平板端可靠返回，不加 e.preventDefault()
+        function resetToHome(e) {
+            if(e) { e.stopPropagation(); }
+
+            if (currentRes) {
+                restaurantStates[currentRes.id].html = document.getElementById('chat-history').innerHTML;
+                restaurantStates[currentRes.id].cart =[...cart];
+            }
+
+            bgmPlayer.pause();
+            isBgmPlaying = false;
+            document.getElementById('bgm-icon').classList.remove('spin-slow');
+            window.speechSynthesis.cancel();
+            
+            if(isRecording && recognition) {
+                recognition.stop();
+                isRecording = false; 
+            }
+            
+            document.getElementById('climax-page').classList.add('hidden');
+            document.getElementById('climax-page').classList.remove('flex');
+            document.getElementById('climax-page').classList.replace('opacity-100', 'opacity-0');
+            
+            document.getElementById('restaurant-page').classList.add('hidden');
+            document.getElementById('restaurant-page').classList.remove('flex');
+            document.getElementById('home-page').classList.remove('hidden');
+            
+            currentRes = null;
+        }
+
+        function setWaiterExpression(state) {
+            if (!currentRes || currentRes.id !== 'italian') return;
+            const img = document.getElementById('waiter-avatar');
+            img.src = italianExpressions[state] || italianExpressions.normal;
+        }
+
+        function renderMenu() {
+            const list = document.getElementById('menu-list');
+            list.innerHTML = '';
+            currentRes.menu.forEach(item => {
+                let div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-white/70 px-4 py-3 rounded-[1.5rem] shadow-sm border border-white hover:bg-white cursor-pointer transition-all active:scale-95";
+                div.onclick = () => { addChunk(item.name); };
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 pointer-events-none">
+                        <span class="text-3xl drop-shadow-md">${item.emoji}</span>
+                        <span class="font-extrabold text-gray-700 capitalize text-md">${item.name}</span>
+                    </div>
+                    <span class="font-bold text-amber-600 bg-amber-100 px-3 py-1 rounded-full text-sm flex items-center gap-1 border border-amber-200 pointer-events-none">
+                        ¥ ${item.price}
+                    </span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // 【已修复】智能组合并做到首字母即时大写预览
+        function addChunk(text) {
+            let val = currentInput.trim();
+            if (val.length > 0 && text !== 'please.') { val += ' '; }
+            val += text;
+            val = val.replace(/\s+/g, ' '); 
+            if(val.length > 0) {
+                val = val.charAt(0).toUpperCase() + val.slice(1);
+            }
+            currentInput = val; 
+            document.getElementById('input-box').innerText = currentInput;
+        }
+
+        function clearInput() {
+            currentInput = "";
+            document.getElementById('input-box').innerText = "";
+        }
+
+        function manualSend() {
+            let text = currentInput.trim();
+            if (!text || text === "Listening...") return;
+            
+            setWaiterExpression('thinking');
+            let formatted = formatInputText(text);
+            
+            addBubble('user', formatted);
+            clearInput();
+            routeLogic(formatted.toLowerCase());
+        }
+
+        // 【华为平板Chrome适配】主动请求麦克风权限
+        async function requestMicrophonePermission() {
+            try {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    // 成功获取权限后，停止stream但保持权限激活
+                    stream.getTracks().forEach(track => track.stop());
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                console.log("麦克风权限请求失败:", err);
+                return false;
+            }
+        }
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.log("Speech Recognition 不可用");
+                return;
+            }
+            
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = true; 
+            recognition.continuous = true; 
+            // 华为平板Chrome适配：添加最大重试和超时设置
+            recognition.maxAlternatives = 1;
+
+            const micBtn = document.getElementById('mic-btn');
+            const box = document.getElementById('input-box');
+
+            recognition.onstart = () => {
+                console.log("语音识别已启动");
+                isRecording = true;
+                currentInput = "";
+                box.innerText = "Listening...";
+                box.classList.add('text-gray-400');
+                
+                micBtn.classList.replace('text-rose-500', 'text-white');
+                micBtn.classList.replace('bg-rose-100', 'bg-rose-500');
+                micBtn.classList.add('animate-pulse');
+                document.getElementById('mic-icon').classList.replace('fa-microphone', 'fa-stop');
+                setWaiterExpression('thinking');
+            };
+
+            recognition.onerror = (event) => {
+                console.log("语音识别错误:", event.error);
+                if (event.error === 'not-allowed') {
+                    alert("⚠️ 请允许麦克风权限以使用语音识别功能");
+                } else if (event.error === 'no-speech') {
+                    // 没有检测到语音，正常结束
+                }
+                // 错误时也要重置状态
+                if (isRecording) {
+                    isRecording = false;
+                    micBtn.classList.replace('text-white', 'text-rose-500');
+                    micBtn.classList.replace('bg-rose-500', 'bg-rose-100');
+                    micBtn.classList.remove('animate-pulse');
+                    document.getElementById('mic-icon').classList.replace('fa-stop', 'fa-microphone');
+                    clearInput();
+                    setWaiterExpression('normal');
+                }
+            };
+
+            recognition.onresult = (event) => {
+                console.log("收到语音识别结果");
+                let interim = '', final = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) final += event.results[i][0].transcript;
+                    else interim += event.results[i][0].transcript;
+                }
+                currentInput = (final || interim).trim();
+                // 语音输入预览区也首字母大写
+                if(currentInput.length > 0) {
+                    currentInput = currentInput.charAt(0).toUpperCase() + currentInput.slice(1);
+                }
+                box.classList.remove('text-gray-400');
+                box.innerText = currentInput || "Listening...";
+            };
+
+            recognition.onend = () => {
+                console.log("语音识别已结束");
+                if(!isRecording) return; 
+                isRecording = false;
+                
+                micBtn.classList.replace('text-white', 'text-rose-500');
+                micBtn.classList.replace('bg-rose-500', 'bg-rose-100');
+                micBtn.classList.remove('animate-pulse');
+                document.getElementById('mic-icon').classList.replace('fa-stop', 'fa-microphone');
+
+                if (currentInput && currentInput !== "Listening...") {
+                    processVoiceIntents(currentInput);
+                } else {
+                    clearInput();
+                    setWaiterExpression('normal');
+                }
+            };
+        }
+
+        async function toggleDictation() {
+            if (!recognition) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    return alert("⚠️ Your browser does not support Speech Recognition.");
+                }
+                initSpeechRecognition();
+                if (!recognition) return;
+            }
+            
+            if (isRecording) {
+                try { 
+                    console.log("正在停止语音识别...");
+                    recognition.stop(); 
+                } catch(e) {
+                    console.log("停止识别出错:", e);
+                }
+            } else {
+                try {
+                    console.log("正在启动语音识别...");
+                    // 【华为平板Chrome适配】先主动请求麦克风权限
+                    await requestMicrophonePermission();
+                    // 短暂延迟确保权限已激活
+                    setTimeout(() => {
+                        try {
+                            recognition.start();
+                        } catch(e) {
+                            console.log("启动识别出错:", e);
+                            alert("⚠️ 无法启动语音识别，请检查麦克风权限");
+                        }
+                    }, 100);
+                } catch(e) {
+                    console.log("麦克风权限请求出错:", e);
+                    alert("⚠️ 请允许麦克风权限以使用语音识别功能");
+                }
+            }
+        }
+
+        // 【已修复】平板语音格式化修复器 (转小写 + 首字母大写 + 句号防呆)
+        function formatInputText(rawText) {
+            if (!rawText) return "";
+            let text = rawText.trim().toLowerCase();
+            text = text.charAt(0).toUpperCase() + text.slice(1);
+            text = text.replace(/\bi\b/g, 'I').replace(/\bi'd\b/g, "I'd").replace(/\bi'm\b/g, "I'm").replace(/\bi'll\b/g, "I'll");
+            if (!text.match(/[.?!]$/)) text += '.';
+            return text;
+        }
+
+        function processVoiceIntents(rawText) {
+            let textLower = rawText.toLowerCase().replace(/[^\w\s]/g, "");
+            let formattedSentence = formatInputText(rawText);
+
+            if (textLower.includes("that") && textLower.includes("all") || textLower.includes("thank") || textLower.includes("done")) {
+                formattedSentence = "That's all. Thank you.";
+            } else if (textLower.includes("here") && textLower.includes("are") || textLower.includes("pay")) {
+                formattedSentence = "Here you are.";
+            }
+
+            addBubble('user', formattedSentence);
+            clearInput();
+            routeLogic(formattedSentence.toLowerCase());
+        }
+
+        function routeLogic(textLower) {
+            if (textLower.includes("that's all") || (textLower.includes("that") && textLower.includes("all")) || textLower.includes("thank you") || textLower.includes("done")) {
+                let total = cart.reduce((sum, item) => sum + item.price, 0);
+                if(total === 0) {
+                    fireBotReply("You haven't ordered anything yet!");
+                } else {
+                    fireBotReply(`Let me see... It's ${total} yuan.`);
+                }
+                return;
+            }
+
+            if (textLower.includes("here you are") || (textLower.includes("here") && textLower.includes("are"))) {
+                let replies =["Have a nice meal!", "Enjoy your meal!"];
+                let mainReply = replies[Math.floor(Math.random() * replies.length)];
+                let fullReply = `${mainReply} ${currentRes.goodbye}`;
+                
+                fireBotReply(fullReply, null, true);
+                return;
+            }
+
+            let orderedItems =[];
+            currentRes.menu.forEach(item => {
+                if (textLower.includes(item.name.toLowerCase())) {
+                    orderedItems.push(item);
+                    cart.push(item);
+                }
+            });
+
+            if (orderedItems.length > 0) {
+                let item = orderedItems[0];
+                let capFood = item.name.charAt(0).toUpperCase() + item.name.slice(1);
+                let replyBase = cultureTrivia[item.name.toLowerCase()] || genericFeedback[Math.floor(Math.random() * genericFeedback.length)];
+                if (genericFeedback.includes(replyBase) || replyBase.includes("is yummy")) { 
+                    replyBase = `${capFood} ${genericFeedback[Math.floor(Math.random() * genericFeedback.length)]}`; 
+                }
+                
+                let randomAdd = randomFollowUps[Math.floor(Math.random() * randomFollowUps.length)];
+                fireBotReply(`${replyBase} ${randomAdd}`);
+            } else {
+                fireBotReply("Pardon? Could you say that again?");
+            }
+        }
+
+        function fireBotReply(text, callback = null, isGoodbye = false) {
+            setTimeout(() => {
+                addBubble('bot', text);
+                setWaiterExpression('normal');
+                if(isGoodbye) setWaiterExpression('waving');
+                if (callback) callback();
+            }, 600);
+        }
+
+        // 【已修复】剥离用户气泡的 tts-clickable，保证全程绝对不被朗读
+        function addBubble(sender, text) {
+            const history = document.getElementById('chat-history');
+            const div = document.createElement('div');
+            
+            if (sender === 'user') {
+                div.className = `max-w-[85%] px-5 py-3 rounded-[2rem] shadow-md text-lg md:text-xl leading-relaxed font-bold bg-gradient-to-br from-sky-100 to-sky-50 text-sky-800 self-end rounded-br-none border border-sky-200`;
+                div.innerText = text;
+            } else {
+                div.className = `flex items-center gap-3 max-w-[90%] self-start`;
+                
+                // 创建文本气泡
+                const textBubble = document.createElement('div');
+                textBubble.className = `px-5 py-3 rounded-[2rem] shadow-md text-lg md:text-xl leading-relaxed font-bold bg-white text-textMain rounded-bl-none border border-gray-100`;
+                textBubble.innerText = text;
+                
+                // 创建小喇叭按钮 - 增大触摸区域，优化平板体验
+                const speakerBtn = document.createElement('div');
+                speakerBtn.className = `tts-clickable flex-shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-full bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-600 flex items-center justify-center shadow-lg transition-all cursor-pointer touch-manipulation`;
+                speakerBtn.style.minWidth = '56px';
+                speakerBtn.style.minHeight = '56px';
+                speakerBtn.innerHTML = `<i class="fa-solid fa-volume-high text-xl md:text-2xl pointer-events-none"></i>`;
+                speakerBtn.setAttribute('role', 'button');
+                speakerBtn.setAttribute('aria-label', '朗读句子');
+                speakerBtn.setAttribute('data-tts', text);
+                
+                // 组装：文本 + 喇叭
+                div.appendChild(textBubble);
+                div.appendChild(speakerBtn);
+            }
+            
+            history.appendChild(div);
+            history.scrollTo({ top: history.scrollHeight, behavior: 'smooth' });
+        }
+
+        function showLetsEatButton() {
+            if(document.getElementById('btn-lets-eat')) return;
+            const history = document.getElementById('chat-history');
+            const div = document.createElement('div');
+            div.className = "flex justify-center mt-3 mb-6 w-full z-50";
+            div.innerHTML = `
+                <button id="btn-lets-eat" onclick="triggerClimax()" class="bg-gradient-to-r from-orange-400 to-amber-500 text-white font-extrabold text-lg md:text-xl px-6 py-3 rounded-full shadow-[0_5px_20px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-3 border-2 border-amber-100 cursor-pointer animate-bounce">
+                    <i class="fa-solid fa-utensils pointer-events-none"></i> Let's eat!
+                </button>
+            `;
+            history.appendChild(div);
+            history.scrollTo({ top: history.scrollHeight, behavior: 'smooth' });
+        }
+
+        function toggleBgm(e) {
+            if(e) { e.stopPropagation(); }
+            const icon = document.getElementById('bgm-icon');
+            if (isBgmPlaying) {
+                bgmPlayer.pause();
+                icon.classList.remove('spin-slow');
+            } else {
+                bgmPlayer.play();
+                icon.classList.add('spin-slow');
+            }
+            isBgmPlaying = !isBgmPlaying;
+        }
+
+        // 【全局终极修复】平板端iOS内存回收防断连双保险策略！解决 Let's Eat 按钮死卡BUG
+        window.speechUtterances =[]; 
+        
+        // 【华为平板Chrome适配】确保语音列表已加载
+        function ensureVoicesLoaded() {
+            return new Promise((resolve) => {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices.length > 0) {
+                    resolve(voices);
+                } else {
+                    window.speechSynthesis.onvoiceschanged = () => {
+                        resolve(window.speechSynthesis.getVoices());
+                    };
+                    // 超时兜底
+                    setTimeout(() => {
+                        resolve(window.speechSynthesis.getVoices());
+                    }, 1000);
+                }
+            });
+        }
+        
+        async function playTTS(text, gender, onEndCallback = null) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechUtterances.push(utterance); 
+
+            // 【华为平板Chrome适配】确保语音列表加载完成
+            const voices = await ensureVoicesLoaded();
+            console.log("可用语音列表:", voices.map(v => ({name: v.name, lang: v.lang})));
+            
+            let targetVoice = null;
+            
+            if (gender === 'male') {
+                // 【男声优化】更全面的男声选择策略，适配华为平板Chrome
+                const maleVoicePatterns = [
+                    // 精确匹配
+                    v => v.lang.startsWith('en') && v.name.includes('Male'),
+                    v => v.lang.startsWith('en') && v.name.includes('David'),
+                    v => v.lang.startsWith('en') && v.name.includes('Guy'),
+                    v => v.lang.startsWith('en') && v.name.includes('Daniel'),
+                    v => v.lang.startsWith('en') && v.name.includes('Alex'),
+                    // Google Voice 特定
+                    v => v.lang.startsWith('en') && v.name.includes('Google') && v.name.includes('US') && !v.name.includes('Female'),
+                    v => v.name === 'Google US English',
+                    v => v.name === 'Google UK English Male',
+                    // 低优先级：通过音调判断
+                    v => v.lang.startsWith('en') && v.default && !v.name.includes('Female'),
+                    v => v.lang.startsWith('en') && v.name.includes('English') && !v.name.includes('Female'),
+                    // 最后兜底：任意英语语音
+                    v => v.lang.startsWith('en')
+                ];
+                
+                for (const pattern of maleVoicePatterns) {
+                    targetVoice = voices.find(pattern);
+                    if (targetVoice) {
+                        console.log("选中的男声:", targetVoice.name);
+                        break;
+                    }
+                }
+            } else {
+                // 女声选择策略
+                const femaleVoicePatterns = [
+                    v => v.lang.startsWith('en') && v.name.includes('Female'),
+                    v => v.lang.startsWith('en') && v.name.includes('Zira'),
+                    v => v.lang.startsWith('en') && v.name.includes('Jenny'),
+                    v => v.lang.startsWith('en') && v.name.includes('Samantha'),
+                    v => v.lang.startsWith('en') && v.name.includes('Google') && v.name.includes('US') && v.name.includes('Female'),
+                    v => v.name === 'Google UK English Female',
+                    v => v.lang.startsWith('en') && v.default,
+                    v => v.lang.startsWith('en')
+                ];
+                
+                for (const pattern of femaleVoicePatterns) {
+                    targetVoice = voices.find(pattern);
+                    if (targetVoice) {
+                        console.log("选中的女声:", targetVoice.name);
+                        break;
+                    }
+                }
+            }
+            
+            if (targetVoice) {
+                utterance.voice = targetVoice;
+            } else {
+                console.log("未找到指定性别的语音，使用默认语音");
+            }
+            
+            // 【男声优化】通过pitch参数进一步强调男声特征
+            utterance.rate = 0.85; 
+            if (gender === 'male') {
+                utterance.pitch = 0.8;  // 较低的音调 = 更男声
+                utterance.rate = 0.8;   // 稍慢语速
+            } else {
+                utterance.pitch = 1.2;  // 较高的音调 = 更女声
+                utterance.rate = 0.85;
+            }
+            utterance.volume = 1.0;
+            
+            let fired = false;
+            const handleEnd = () => {
+                if (!fired) {
+                    fired = true;
+                    if (onEndCallback) onEndCallback();
+                    // 防止内存泄漏，用完即清理引用
+                    const idx = window.speechUtterances.indexOf(utterance);
+                    if (idx > -1) window.speechUtterances.splice(idx, 1);
+                }
+            };
+
+            utterance.onend = handleEnd;
+            utterance.onerror = (e) => {
+                console.log("TTS错误:", e);
+                handleEnd();
+            };
+
+            // 超时保底强制回调触发，解决iOS系统onend可能不执行的恶性Bug
+            setTimeout(handleEnd, text.length * 100 + 3000);
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function triggerClimax() {
+            const climaxPage = document.getElementById('climax-page');
+            climaxPage.classList.remove('hidden');
+            climaxPage.classList.add('flex');
+            
+            setTimeout(() => climaxPage.classList.replace('opacity-0', 'opacity-100'), 50);
+            confetti({ particleCount: 300, spread: 150, origin: { y: 0.6 }, colors:['#D6EAF8', '#FCF3CF', '#FADBD8', '#Eaf5f0', '#ff9a9e'] });
+
+            const table = document.getElementById('food-table');
+            table.innerHTML = '';
+            
+            if (cart.length === 0) cart.push({emoji: '💧'}); 
+
+            cart.forEach((item, index) => {
+                setTimeout(() => {
+                    const el = document.createElement('div');
+                    el.className = 'giant-food relative';
+                    let rot = Math.random() * 30 - 15; 
+                    el.innerHTML = `<div style="transform: rotate(${rot}deg)">${item.emoji}</div>`;
+                    table.appendChild(el);
+                }, index * 300); 
+            });
+        }
+
+        window.onload = initHome;
+
+    </script>
+</body>
+</html>
